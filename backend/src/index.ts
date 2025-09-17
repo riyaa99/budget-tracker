@@ -11,13 +11,12 @@ const prisma = new PrismaClient();
 app.use(cors());
 app.use(express.json());
 
-// ----------------- ROOT -----------------
+// ----------------- ROOT ROUTE -----------------
 app.get("/", (req, res) => {
   res.json({ message: "Backend is working!" });
 });
 
 // ----------------- CATEGORIES -----------------
-// Create a category
 app.post("/categories", async (req, res) => {
   try {
     const { name, type, color } = req.body;
@@ -31,7 +30,6 @@ app.post("/categories", async (req, res) => {
   }
 });
 
-// Get all categories
 app.get("/categories", async (req, res) => {
   try {
     const categories = await prisma.category.findMany();
@@ -43,7 +41,6 @@ app.get("/categories", async (req, res) => {
 });
 
 // ----------------- TRANSACTIONS -----------------
-// Create a transaction
 app.post("/transactions", async (req, res) => {
   try {
     const { amountCents, type, categoryId, occurredAt, notes } = req.body;
@@ -57,19 +54,19 @@ app.post("/transactions", async (req, res) => {
       },
     });
     res.json(txn);
-  } catch (error) {
-    console.error(error);
+  } catch (err) {
+    console.error(err);
     res.status(500).json({ error: "Failed to create transaction" });
   }
 });
 
-// Get all transactions
 app.get("/transactions", async (req, res) => {
   try {
-    const transactions = await prisma.transaction.findMany({
+    const txns = await prisma.transaction.findMany({
+      orderBy: { occurredAt: "desc" },
       include: { category: true },
     });
-    res.json(transactions);
+    res.json(txns);
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Failed to fetch transactions" });
@@ -110,8 +107,51 @@ app.get("/summary", async (req, res) => {
   }
 });
 
+// ----------------- RECENT TRANSACTIONS -----------------
+app.get("/transactions/recent", async (req, res) => {
+  try {
+    const limit = Math.max(1, Math.min(Number(req.query.limit ?? 5), 50));
+    const txns = await prisma.transaction.findMany({
+      orderBy: { occurredAt: "desc" },
+      take: limit,
+      include: { category: true },
+    });
+    res.json(txns);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to fetch recent transactions" });
+  }
+});
+
+// ----------------- CATEGORY TRANSACTIONS -----------------
+app.get("/categories/:id/transactions", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { month } = req.query as { month?: string };
+
+    let where: any = { categoryId: id };
+
+    if (month) {
+      const [year, m] = month.split("-").map(Number);
+      const start = new Date(Date.UTC(year, m - 1, 1, 0, 0, 0));
+      const end = new Date(Date.UTC(year, m, 1, 0, 0, 0));
+      where.occurredAt = { gte: start, lt: end };
+    }
+
+    const txns = await prisma.transaction.findMany({
+      where,
+      orderBy: { occurredAt: "desc" },
+      include: { category: true },
+    });
+
+    res.json(txns);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to fetch category transactions" });
+  }
+});
+
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
-
