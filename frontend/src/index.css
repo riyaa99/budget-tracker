@@ -1,0 +1,5 @@
+@import "tailwindcss";
+
+/* helpers */
+.container { @apply mx-auto max-w-6xl px-4; }
+.card { @apply rounded-2xl shadow p-5 bg-white; }
