@@ -11,12 +11,13 @@ const prisma = new PrismaClient();
 app.use(cors());
 app.use(express.json());
 
-// Sample route
+// ----------------- ROOT -----------------
 app.get("/", (req, res) => {
   res.json({ message: "Backend is working!" });
 });
 
-// Create a new category
+// ----------------- CATEGORIES -----------------
+// Create a category
 app.post("/categories", async (req, res) => {
   try {
     const { name, type, color } = req.body;
@@ -41,9 +42,7 @@ app.get("/categories", async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 4000;
 // ----------------- TRANSACTIONS -----------------
-
 // Create a transaction
 app.post("/transactions", async (req, res) => {
   try {
@@ -58,25 +57,60 @@ app.post("/transactions", async (req, res) => {
       },
     });
     res.json(txn);
-  } catch (err) {
-    console.error(err);
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Failed to create transaction" });
   }
 });
 
-// List transactions
+// Get all transactions
 app.get("/transactions", async (req, res) => {
   try {
-    const txns = await prisma.transaction.findMany({
+    const transactions = await prisma.transaction.findMany({
       include: { category: true },
-      orderBy: { occurredAt: "desc" },
     });
-    res.json(txns);
-  } catch (err) {
-    console.error(err);
+    res.json(transactions);
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ error: "Failed to fetch transactions" });
   }
 });
+
+// ----------------- SUMMARY -----------------
+app.get("/summary", async (req, res) => {
+  try {
+    const transactions = await prisma.transaction.findMany({
+      include: { category: true },
+    });
+
+    let totalIncome = 0;
+    let totalExpenses = 0;
+    const expensesByCategory: Record<string, number> = {};
+
+    transactions.forEach((txn) => {
+      if (txn.type === "income") {
+        totalIncome += txn.amountCents;
+      } else if (txn.type === "expense") {
+        totalExpenses += txn.amountCents;
+        const categoryName = txn.category?.name || "Uncategorized";
+        expensesByCategory[categoryName] =
+          (expensesByCategory[categoryName] || 0) + txn.amountCents;
+      }
+    });
+
+    res.json({
+      totalIncome,
+      totalExpenses,
+      balance: totalIncome - totalExpenses,
+      expensesByCategory,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Failed to fetch summary" });
+  }
+});
+
+const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
