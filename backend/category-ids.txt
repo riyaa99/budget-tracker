@@ -1,0 +1,13 @@
+Food: cmfmvv1yr0000pf69r5qu4mp3
+Rent: cmfmvwn1x0001pf694vguivb1
+Salary: cmfmvxyrq0002pf69cwiim3ob
+Utilities: cmfmweiza0006pfhnj9r0yaxt
+Entertainment: cmfmwfjpp0007pfhnff4s0h0w
+Freelance: cmfmwg6st0008pfhna54gex0d
+
+Dining Out: cmfo85zkl0000pfxshllg5i5s
+Transport: cmfo8bckl0001pfxssjs7obyn
+Shopping: cmfo8csbh0002pfxsya94k6hv
+Health: cmfo8e55y0003pfxs3mr52d6u
+Savings: cmfo8fc1e0004pfxs2fgatlen
+Travel: cmfo8ga0r0005pfxszupjtctv
